@@ -1,50 +1,170 @@
 [
   {
     "rule_id": 1001,
-    "description": "Detects basic script tags for XSS",
+    "description": "Detects XSS via HTML tags with event handlers or dangerous attributes",
     "attack_type": "XSS",
-    "pattern": "<script>"
-  },
-  {
-    "rule_id": 2001,
-    "description": "Detects basic SQL Injection attempt (OR 1=1)",
-    "attack_type": "SQLi",
-    "pattern": "OR\\s+1\\s*=\\s*1"
+    "pattern": "(?i)<\\s*(?:script|svg|img|body|iframe|object|embed|math|video|audio|source|details|marquee|isindex|form|input|button|select|textarea|keygen|meta|link|base)\\b[^>]*(?:on\\w+|href|src|action|formaction|data|poster|background|dynsrc|lowsrc)\\s*="
   },
   {
     "rule_id": 1002,
-    "description": "Detects XSS attempts using HTML event handlers (e.g., onerror, onload)",
+    "description": "Detects XSS via javascript/vbscript/data URI protocol",
     "attack_type": "XSS",
-    "pattern": "(on(error|load|click|mouseover|submit))\\s*="
+    "pattern": "(?i)(?:javascript|vbscript|data)\\s*:"
   },
   {
     "rule_id": 1003,
-    "description": "Detects XSS attempts using the javascript: protocol",
+    "description": "Detects XSS via HTML event handlers (standalone)",
     "attack_type": "XSS",
-    "pattern": "javascript:"
+    "pattern": "(?i)\\b(?:on(?:error|load|click|mouseover|mouseout|mouseenter|mousemove|submit|focus|blur|change|input|keydown|keyup|keypress|resize|scroll|unload|beforeunload|hashchange|popstate|storage|message|animationstart|animationend|animationiteration|transitionend|drag|drop|contextmenu|copy|cut|paste|abort|canplay|ended|pause|play|playing|seeked|volumechange|waiting|toggle|pointerdown|pointerup|pointermove))\\s*="
+  },
+  {
+    "rule_id": 1004,
+    "description": "Detects XSS via script injection patterns",
+    "attack_type": "XSS",
+    "pattern": "(?i)(?:<\\s*script[^>]*>|<\\/\\s*script\\s*>|<\\s*script\\b)"
+  },
+  {
+    "rule_id": 1005,
+    "description": "Detects XSS via expression() and url() CSS injection",
+    "attack_type": "XSS",
+    "pattern": "(?i)(?:expression|url)\\s*\\([^)]*(?:javascript|vbscript|data)\\s*:"
+  },
+  {
+    "rule_id": 1006,
+    "description": "Detects XSS via DOM manipulation methods",
+    "attack_type": "XSS",
+    "pattern": "(?i)(?:document\\s*\\.\\s*(?:cookie|domain|write|writeln|location)|window\\s*\\.\\s*(?:location|open|navigate)|\\b(?:eval|setTimeout|setInterval|Function|execScript|alert|confirm|prompt)\\s*\\()"
+  },
+  {
+    "rule_id": 2001,
+    "description": "Detects SQL Injection - common tautology patterns",
+    "attack_type": "SQLi",
+    "pattern": "(?i)(?:['\"]\\s*(?:or|and|\\|\\||&&)\\s*['\"]?\\s*(?:\\d+\\s*[=<>!]\\s*\\d+|['\"]\\s*[=<>!]\\s*['\"]|true|false|null))|(?:\\b(?:or|and)\\s+\\d+\\s*=\\s*\\d+)"
   },
   {
     "rule_id": 2002,
-    "description": "Detects UNION SELECT statements for SQL Injection",
+    "description": "Detects SQL Injection - UNION SELECT and stacked queries",
     "attack_type": "SQLi",
-    "pattern": "UNION\\s+SELECT"
+    "pattern": "(?i)(?:\\bunion\\s+(?:all\\s+)?select\\b)|(?:;\\s*(?:select|insert|update|delete|drop|alter|create|truncate|exec|execute|merge|call)\\b)"
   },
   {
     "rule_id": 2003,
-    "description": "Detects common keywords for Blind SQL Injection",
+    "description": "Detects SQL Injection - Time-based blind injection",
     "attack_type": "SQLi",
-    "pattern": "(sleep|benchmark|waitfor\\s+delay)"
+    "pattern": "(?i)(?:\\b(?:sleep|benchmark|pg_sleep|waitfor\\s+delay|dbms_lock\\.sleep)\\s*\\()|(?:(?:--|#|\\/\\*)\\s*$)"
+  },
+  {
+    "rule_id": 2004,
+    "description": "Detects SQL Injection - Error-based injection",
+    "attack_type": "SQLi",
+    "pattern": "(?i)(?:\\b(?:extractvalue|updatexml|xmltype|convert|cast|group_concat|concat_ws|information_schema|sys\\.objects|sysobjects|sys\\.columns)\\b)"
+  },
+  {
+    "rule_id": 2005,
+    "description": "Detects SQL Injection - Comment-based bypass",
+    "attack_type": "SQLi",
+    "pattern": "(?i)(?:\\/\\*[!+]|\\*\\/\\s*(?:union|select|or|and)\\b)|(?:['\"]\\s*;\\s*--)"
+  },
+  {
+    "rule_id": 2006,
+    "description": "Detects SQL Injection - SQL keywords after quote closure",
+    "attack_type": "SQLi",
+    "pattern": "(?i)['\"]\\s*(?:;|\\)|\\b(?:union|select|insert|update|delete|drop|alter|exec|having|group\\s+by|order\\s+by)\\b)"
   },
   {
     "rule_id": 3001,
-    "description": "Detects LFI (Local File Inclusion) attempts",
+    "description": "Detects LFI (Local File Inclusion) / Path Traversal",
     "attack_type": "LFI",
-    "pattern": "\\.\\.[\\/\\\\]"
+    "pattern": "(?:\\.\\.\\/|\\.\\.\\.\\\\|\\.\\.%2[fF]|%2[eE]%2[eE]%2[fF]|%252[eE]%252[eE])|(?:\\/etc\\/(?:passwd|shadow|hosts|issue))|(?:\\/proc\\/self\\/)|(?:(?:c|d):\\\\(?:windows|boot\\.ini))"
   },
   {
     "rule_id": 4001,
-    "description": "Detects basic Command Injection attempts",
+    "description": "Detects Command Injection / OS Command Execution",
     "attack_type": "Command Injection",
-    "pattern": "[|;&]"
+    "pattern": "(?i)(?:[;&|`$]\\s*(?:cat|ls|dir|type|more|less|head|tail|find|grep|awk|sed|curl|wget|ping|nslookup|dig|nc|ncat|bash|sh|cmd|powershell|python|perl|ruby|php|node)\\b)|(?:\\$\\(|`[^`]+`)"
+  },
+  {
+    "rule_id": 4002,
+    "description": "Detects Command Injection via process substitution and redirection",
+    "attack_type": "Command Injection",
+    "pattern": "(?i)(?:\\|\\s*(?:cat|ls|dir|id|whoami|uname|hostname|ifconfig|ip\\s+addr|netstat|ss|ps)\\b)|(?:>\\s*\\/(?:tmp|dev|etc)\\/)|(?:<\\s*\\/(?:etc|proc)\\/)"
+  },
+  {
+    "rule_id": 5001,
+    "description": "Detects SSRF (Server-Side Request Forgery) - internal IP patterns",
+    "attack_type": "SSRF",
+    "pattern": "(?i)(?:(?:https?|ftp|gopher|file|dict|ldap|tftp):\\/\\/(?:127\\.0\\.0\\.1|localhost|0\\.0\\.0\\.0|10\\.\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}|172\\.(?:1[6-9]|2\\d|3[01])\\.\\d{1,3}\\.\\d{1,3}|192\\.168\\.\\d{1,3}\\.\\d{1,3}|169\\.254\\.\\d{1,3}\\.\\d{1,3}|\\[::1\\]|\\[0:0:0:0:0:0:0:1\\]))|(?:file:\\/\\/)"
+  },
+  {
+    "rule_id": 5002,
+    "description": "Detects SSRF via cloud metadata endpoints",
+    "attack_type": "SSRF",
+    "pattern": "(?i)(?:169\\.254\\.169\\.254|metadata\\.google\\.internal|metadata\\.azure\\.com|100\\.100\\.100\\.200)"
+  },
+  {
+    "rule_id": 6001,
+    "description": "Detects SSTI (Server-Side Template Injection) - Jinja2/Twig/Mako",
+    "attack_type": "SSTI",
+    "pattern": "(?:\\{\\{.*?(?:config|request|self|class|mro|subclasses|builtins|import|popen|system|eval|exec|getattr|lipsum|cycler|joiner|namespace).*?\\}\\})|(?:\\{%.*?(?:import|include|extends|block|macro|call|filter|set).*?%\\})|(?:\\$\\{.*?\\})"
+  },
+  {
+    "rule_id": 6002,
+    "description": "Detects SSTI - basic template syntax probing",
+    "attack_type": "SSTI",
+    "pattern": "(?:\\{\\{\\s*(?:\\d+\\s*[+*\\/-]\\s*\\d+|['\"][^'\"]*['\"])\\s*\\}\\})|(?:<%.*?%>)|(?:#\\{.*?\\})"
+  },
+  {
+    "rule_id": 7001,
+    "description": "Detects NoSQL Injection - MongoDB operators",
+    "attack_type": "NoSQL Injection",
+    "pattern": "(?i)(?:\\$(?:where|ne|gt|lt|gte|lte|in|nin|regex|exists|type|mod|all|size|elemMatch|not|or|and|nor|eq)\\b)|(?:\\{\\s*['\"]?\\$)"
+  },
+  {
+    "rule_id": 8001,
+    "description": "Detects RCE (Remote Code Execution) - dangerous functions",
+    "attack_type": "RCE",
+    "pattern": "(?i)(?:\\b(?:eval|exec|system|passthru|shell_exec|popen|proc_open|pcntl_exec|assert|preg_replace\\s*\\(.*\\/e)\\s*\\()|(?:__import__\\s*\\()|(?:Runtime\\.getRuntime\\(\\))"
+  },
+  {
+    "rule_id": 8002,
+    "description": "Detects RCE via serialization attacks (Java/PHP/Python)",
+    "attack_type": "RCE",
+    "pattern": "(?i)(?:O:\\d+:\"|rO0ABX|aced0005|(?:pickle|marshal|shelve|yaml)\\.(?:loads?|load|unsafe_load))"
+  },
+  {
+    "rule_id": 9001,
+    "description": "Detects XXE (XML External Entity) injection",
+    "attack_type": "XXE",
+    "pattern": "(?i)(?:<!\\s*(?:DOCTYPE|ENTITY)[^>]*(?:SYSTEM|PUBLIC)\\s*['\"])|(?:\\]\\s*>)|(?:<!\\[CDATA\\[)"
+  },
+  {
+    "rule_id": 9002,
+    "description": "Detects XML injection patterns",
+    "attack_type": "XXE",
+    "pattern": "(?i)(?:<!ENTITY\\s+\\w+\\s+(?:SYSTEM|PUBLIC))|(?:xmlns(?::\\w+)?\\s*=)|(?:xsi:schemaLocation)"
+  },
+  {
+    "rule_id": 10001,
+    "description": "Detects Log Injection / Log4Shell (CVE-2021-44228)",
+    "attack_type": "Log Injection",
+    "pattern": "(?i)(?:\\$\\{(?:jndi|env|sys|java|lower|upper|date|ctx)\\s*:)|(?:%24%7[bB](?:jndi|env))"
+  },
+  {
+    "rule_id": 11001,
+    "description": "Detects HTTP Header Injection / Response Splitting",
+    "attack_type": "Header Injection",
+    "pattern": "(?:%0[dDaA]|\\r\\n|\\n)\\s*(?:HTTP\\/|Set-Cookie|Location|Content-Type|X-)"
+  },
+  {
+    "rule_id": 12001,
+    "description": "Detects LDAP Injection patterns",
+    "attack_type": "LDAP Injection",
+    "pattern": "(?i)(?:[)(|*\\\\]\\s*(?:uid|cn|sn|mail|objectclass|objectcategory)\\s*[=~<>])|(?:\\x00|\\x0a|\\x0d)"
+  },
+  {
+    "rule_id": 13001,
+    "description": "Detects Prototype Pollution (JavaScript)",
+    "attack_type": "Prototype Pollution",
+    "pattern": "(?:__proto__|constructor\\s*\\[|prototype\\s*\\[|Object\\.(?:assign|defineProperty|setPrototypeOf))"
   }
 ]

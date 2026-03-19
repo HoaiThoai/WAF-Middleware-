@@ -2,8 +2,8 @@ import os
 from setuptools import setup, find_packages
 
 setup(
-    name="waf_middleware_hoaithoai35",
-    version="1.1.9", # Tăng version lên 1.1.9 cho may mắn
+    name="waf_middleware_hthoai35",
+    version="5.0.0", 
     author="Nguyen Hoai Thoai",
     author_email="hoaithoai35@gmail.com",
     description="A powerful WAF Middleware for Flask with SQLi, XSS, and Logic protection",
@@ -14,7 +14,6 @@ setup(
     
     package_data={'waf_middleware': ['*.json', '*.txt']},
     include_package_data=True,
-    # --------------------------------
     
     install_requires=[
         "Flask>=2.0.0",

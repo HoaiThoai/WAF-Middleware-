@@ -3,7 +3,7 @@ from datetime import datetime
 from flask import Flask, render_template, request, flash, redirect, url_for, jsonify, session
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy import text, func
-from functools import wraps # QUAN TRỌNG: Import thêm cái này
+from functools import wraps 
 from waf_middleware.firewall import Firewall
 
 # --- CẤU HÌNH ---
@@ -44,12 +44,17 @@ def log_attack_to_db(ip, attack_type, rule_id, description, payload):
             new_log = AttackLog(ip_address=ip, attack_type=attack_type, rule_id=str(rule_id), description=description, payload=str(payload))
             db.session.add(new_log)
             db.session.commit()
-            print(f"⛔ [DB LOG] Saved attack from {ip}: {attack_type}")
+            print(f" [DB LOG] Saved attack from {ip}: {attack_type}")
     except Exception as e: print(f"⚠️ Error saving log: {e}")
 
-firewall = Firewall(app, db_callback=log_attack_to_db)
+firewall = Firewall(
+    app,
+    db_callback=log_attack_to_db,
+    telegram_token=os.environ.get('WAF_TELEGRAM_TOKEN', ''),
+    telegram_chat_id=os.environ.get('WAF_TELEGRAM_CHAT_ID', '')
+)
 
-# --- AUTH DECORATOR (SỬA LỖI NAME ERROR TẠI ĐÂY) ---
+# --- AUTH DECORATOR ---
 def login_required(f):
     @wraps(f)
     def decorated_function(*args, **kwargs):
